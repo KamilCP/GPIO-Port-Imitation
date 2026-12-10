@@ -1,0 +1,7 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="GPIOPortImitation/GPIOPortImitation.vcxproj" Id="2527002f-6c50-4ae4-b099-9aa7d096a7c2" />
+</Solution>
