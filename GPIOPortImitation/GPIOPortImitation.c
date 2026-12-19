@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <stdint.h>
+#include <stddef.h>
 
 #define PIN_COUNT 16
 
@@ -11,8 +12,12 @@ enum ERRORS {
 
 typedef struct Port {
     volatile uint32_t moder;
+    volatile uint32_t otyper;
+    volatile uint32_t ospeedr;
+    volatile uint32_t pupdr;
     const volatile uint32_t idr;
     volatile uint32_t odr;
+    volatile uint32_t bsrr;
 } port;
 
 void errorCheck(enum ERRORS result) {
@@ -112,9 +117,9 @@ int errorCheckCountHEX(const char * name, uint32_t actual, uint32_t expected, in
 }
 
 int main() {
-    port Port1 = { 0, 0, 0 };
-    port Port2 = { 0, 0x20, 0 };
-    port Port3 = { 0, 0x20, 0 };
+    port Port1 = { 0, 0, 0, 0, 0 };
+    port Port2 = { 0, 0, 0, 0, 0x20 };
+    port Port3 = { 0, 0, 0, 0, 0x20 };
     int failCount = 0;
     int errType;
     int expected;
@@ -193,6 +198,31 @@ int main() {
     failCount = errorCheckCount("idr check", INC_PIN, errType, failCount, 17);
     failCount = errorCheckCountHEX("idr pin17 value", resultidr, 0x00000007, failCount);
 
+    if (failCount == 0) printf("All OK\n");
+    else printf("FAILED: %d\n", failCount);
+
+    port Port4 = { 0, 0, 0 };
+    uintptr_t link1 = (uintptr_t)&Port4;
+    port * fakeport = (port *)link1;
+    setPinMode(fakeport, 1, 1);
+    portPrint(fakeport->moder);
+
+    failCount = 0;
+    uint32_t check1 = offsetof(port, idr);
+    failCount = errorCheckCountHEX("checking", check1, 0x10, failCount);
+    uint32_t check2 = offsetof(port, odr);
+    failCount = errorCheckCountHEX("checking 2", check2, 0x14, failCount);
+    if (failCount == 0) printf("All OK\n");
+    else printf("FAILED: %d\n", failCount);
+
+    port * GPIOA = (port *)0x40020000;
+    uint32_t check3 = (uint32_t)&GPIOA->odr;
+    uint32_t check4 = (uint32_t)&GPIOA->idr;
+    uint32_t check5 = (uint32_t)&GPIOA->bsrr;
+    failCount = 0;
+    failCount = errorCheckCountHEX("checking 3", check3, 0x40020014, failCount);
+    failCount = errorCheckCountHEX("checking 4", check4, 0x40020010, failCount);
+    failCount = errorCheckCountHEX("checking 5", check5, 0x40020018, failCount);
     if (failCount == 0) printf("All OK\n");
     else printf("FAILED: %d\n", failCount);
 }
